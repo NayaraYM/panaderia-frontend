@@ -2,11 +2,13 @@ import { get, post, put, remove } from './js/api/httpClient.js';
 import { mostrarDetalle } from './js/ui/productoUI.js';
 import { listarEmpleados, crearEmpleado, actualizarEmpleado, eliminarEmpleado } from './js/services/empleadoService.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
 const auth = getAuth();
+const db = getFirestore();
 
 // ==========================================
-// 0. CONTROL DE ACCESO (FIREBASE AUTH)
+// 0. CONTROL DE ACCESO Y ROLES (ADMIN / EMPLEADO)
 // ==========================================
 const loginScreen = document.getElementById("login-screen");
 const formLogin = document.getElementById("form-login");
@@ -14,8 +16,30 @@ const loginError = document.getElementById("login-error");
 const btnSubmit = document.getElementById("btn-login-submit");
 const btnLogout = document.getElementById("btn-logout");
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
     if (user) {
+        let rol = user.email === "admin@dulcehorno.pe" ? "admin" : "cliente";
+        try {
+            const snap = await getDoc(doc(db, "usuarios", user.uid));
+            if (snap.exists() && snap.data().rol) rol = snap.data().rol;
+        } catch {}
+
+        // Si un cliente intenta entrar a admin.html, lo devuelve a la tienda
+        if (rol === "cliente") {
+            window.location.href = "/index.html";
+            return;
+        }
+
+        // Si es EMPLEADO, oculta la pestaña y sección de Empleados
+        const tabEmpleados = document.getElementById("tab-empleados");
+        const secEmpleados = document.getElementById("seccion-empleados");
+        if (rol === "empleado") {
+            tabEmpleados.style.display = "none";
+            secEmpleados.classList.add("seccion-oculta");
+        } else {
+            tabEmpleados.style.display = "inline-block";
+        }
+
         loginScreen.classList.add("hidden");
         cargarTodo();
     } else {
