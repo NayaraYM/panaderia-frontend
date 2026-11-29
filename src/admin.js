@@ -1,6 +1,51 @@
 import { get, post, put, remove } from './js/api/httpClient.js';
 import { mostrarDetalle } from './js/ui/productoUI.js';
 import { listarEmpleados, crearEmpleado, actualizarEmpleado, eliminarEmpleado } from './js/services/empleadoService.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+
+const auth = getAuth();
+
+// ==========================================
+// 0. CONTROL DE ACCESO (FIREBASE AUTH)
+// ==========================================
+const loginScreen = document.getElementById("login-screen");
+const formLogin = document.getElementById("form-login");
+const loginError = document.getElementById("login-error");
+const btnSubmit = document.getElementById("btn-login-submit");
+const btnLogout = document.getElementById("btn-logout");
+
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        loginScreen.classList.add("hidden");
+        cargarTodo();
+    } else {
+        loginScreen.classList.remove("hidden");
+    }
+});
+
+formLogin.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    loginError.textContent = "";
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = "Verificando...";
+
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-password").value;
+
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+        formLogin.reset();
+    } catch (error) {
+        loginError.textContent = "Correo o contraseña incorrectos.";
+    } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "Iniciar Sesión";
+    }
+});
+
+btnLogout.addEventListener("click", async () => {
+    await signOut(auth);
+});
 
 let bd = { productos: [], categorias: [], clientes: [], pedidos: [], empleados: [] };
 const loader = document.getElementById("loader");
@@ -327,5 +372,3 @@ document.addEventListener("click", async (e) => {
         if (p) mostrarDetalle(p);
     }
 });
-
-cargarTodo();
