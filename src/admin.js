@@ -163,14 +163,14 @@ function renderizarTablas() {
     document.getElementById("tabla-empleados").innerHTML = bd.empleados.map(e => `
         <tr>
             <td><strong>${e.codigo}</strong></td>
-            <td>${e.nombre} ${e.apellido}</td>
+            <td>${e.nombre || e.nombres || ''} ${e.apellido || e.apellidos || ''}</td>
             <td><span style="background:#fdf5f6; color:#b3415e; padding:4px 8px; border-radius:4px; font-size:0.85rem; font-weight:600;">${e.cargo}</span></td>
             <td>${e.correo}<br><small>${e.telefono}</small></td>
             <td>
                 <button class="btn btn-edit" data-accion="edit" data-tipo="empleados" data-id="${e.id}">Editar</button>
                 <button class="btn btn-delete" data-accion="delete" data-tipo="empleados" data-id="${e.id}">Eliminar</button>
             </td>
-        </tr>`).join('') || `<tr><td colspan="5">No hay empleados registrados en Firebase.</td></tr>`;
+        </tr>`).join('') || `<tr><td colspan="5">No hay empleados registrados.</td></tr>`;
 }
 
 // ==========================================
@@ -272,7 +272,7 @@ document.getElementById("form-empleados").addEventListener("submit", async e => 
         }
         document.getElementById("form-empleados").reset();
         document.getElementById("emp-id").value = "";
-        document.getElementById("title-empleados").textContent = "Nuevo Empleado (Firebase)";
+        document.getElementById("title-empleados").textContent = "Nuevo Empleado";
         await cargarTodo();
     } catch (err) {
         alert("Error al guardar en Firebase: " + err.message);
@@ -359,8 +359,8 @@ document.addEventListener("click", async (e) => {
         else if (tipo === 'empleados') {
             document.getElementById("emp-id").value = item.id;
             document.getElementById("emp-codigo").value = item.codigo;
-            document.getElementById("emp-nombre").value = item.nombre;
-            document.getElementById("emp-apellido").value = item.apellido;
+            document.getElementById("emp-nombre").value = item.nombre || item.nombres || "";
+            document.getElementById("emp-apellido").value = item.apellido || item.apellidos || "";
             document.getElementById("emp-cargo").value = item.cargo;
             document.getElementById("emp-telefono").value = item.telefono;
             document.getElementById("emp-correo").value = item.correo;
