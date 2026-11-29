@@ -14,6 +14,20 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/css/styles.css" />
+    <style>
+      .header-actions-public { display: flex; align-items: center; gap: 0.75rem; }
+      .auth-trigger { background: #fdf5f6; color: #b3415e; border: 1px solid #f8d9df; padding: 0.55rem 1rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; cursor: pointer; font-family: inherit; transition: 0.2s; }
+      .auth-trigger:hover { background: #f8d9df; }
+      .auth-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; width: 92%; max-width: 420px; padding: 2rem; border-radius: 18px; box-shadow: 0 15px 40px rgba(0,0,0,0.15); z-index: 1200; }
+      .auth-tabs { display: flex; gap: 0.5rem; margin: 1.2rem 0; background: #fdf5f6; padding: 0.3rem; border-radius: 10px; }
+      .auth-tab { flex: 1; padding: 0.55rem; border: none; background: transparent; border-radius: 8px; font-weight: 600; color: #666; cursor: pointer; font-family: inherit; }
+      .auth-tab.active { background: white; color: #b3415e; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+      .auth-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; text-align: left; }
+      .auth-field label { font-size: 0.85rem; font-weight: 600; color: #555; }
+      .auth-field input { padding: 0.7rem 0.85rem; border: 1px solid #e0e0e0; border-radius: 8px; font-family: inherit; }
+      .auth-msg { color: #c96b79; font-size: 0.85rem; min-height: 1.2rem; margin-bottom: 0.5rem; font-weight: 500; }
+      .user-menu-box { text-align: center; padding: 0.5rem 0; }
+    </style>
   </head>
   <body>
     <header class="site-header">
@@ -28,14 +42,19 @@
           <a href="#inicio">Inicio</a><a href="#catalogo">Productos</a
           ><a href="#promociones">Promociones</a>
         </nav>
-        <button
-          class="cart-trigger"
-          id="abrirCarrito"
-          type="button"
-          aria-label="Abrir carrito"
-        >
-          🛍 <span>Mi carrito</span> <b id="cantidadCarrito">0</b>
-        </button>
+        <div class="header-actions-public">
+          <button class="auth-trigger" id="abrirAuth" type="button">
+            👤 <span id="authBtnTexto">Iniciar sesión</span>
+          </button>
+          <button
+            class="cart-trigger"
+            id="abrirCarrito"
+            type="button"
+            aria-label="Abrir carrito"
+          >
+            🛍 <span>Mi carrito</span> <b id="cantidadCarrito">0</b>
+          </button>
+        </div>
       </div>
     </header>
     <main>
@@ -107,11 +126,12 @@
     <footer class="footer">
       <div class="wrap footer-inner">
         <div class="brand footer-brand">✿ Dulce <em>Horno</em></div>
-        <span>Panadería Dulce Horno</span>
-        <a href="admin.html">Acceso Administrador 🔒</a> <!-- Enlace agregado aquí -->
+        <span>Panadería Dulce Horno — Todos los derechos reservados</span>
         <a href="#inicio">Volver arriba ↑</a>
       </div>
     </footer>
+
+    <!-- PANEL CARRITO -->
     <div class="overlay hidden" id="overlay"></div>
     <aside
       class="cart-panel"
@@ -145,6 +165,8 @@
         </button>
       </div>
     </aside>
+
+    <!-- MODAL DETALLE PRODUCTO -->
     <div class="overlay hidden" id="modalOverlay"></div>
     <div
       class="detail-modal hidden"
@@ -162,6 +184,67 @@
       </button>
       <div id="detalleContenido"></div>
     </div>
+
+    <!-- MODAL INICIAR SESIÓN / REGISTRO -->
+    <div class="overlay hidden" id="authOverlay"></div>
+    <div class="auth-modal hidden" id="modalAuth" role="dialog" aria-modal="true">
+      <button class="icon-button modal-close" id="cerrarAuth" aria-label="Cerrar ventana">×</button>
+      <div style="text-align:center;">
+        <div class="brand" style="justify-content:center;">✿ Dulce <em>Horno</em></div>
+      </div>
+
+      <!-- Vista cuando NO hay sesión iniciada -->
+      <div id="authFormsWrapper">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="tabLoginBtn">Iniciar Sesión</button>
+          <button type="button" class="auth-tab" id="tabRegBtn">Registrarme</button>
+        </div>
+
+        <form id="formLoginPublic">
+          <div class="auth-field">
+            <label>Correo electrónico</label>
+            <input type="email" id="pubLoginEmail" required placeholder="tu@correo.com">
+          </div>
+          <div class="auth-field">
+            <label>Contraseña</label>
+            <input type="password" id="pubLoginPass" required placeholder="••••••••">
+          </div>
+          <div class="auth-msg" id="pubLoginError"></div>
+          <button type="submit" class="button primary full" id="btnPubLogin">Entrar</button>
+        </form>
+
+        <form id="formRegPublic" class="hidden">
+          <div class="auth-field">
+            <label>Nombre completo</label>
+            <input type="text" id="pubRegNombre" required placeholder="Ej. Camila Torres">
+          </div>
+          <div class="auth-field">
+            <label>Teléfono</label>
+            <input type="text" id="pubRegTel" required placeholder="964000000">
+          </div>
+          <div class="auth-field">
+            <label>Correo electrónico</label>
+            <input type="email" id="pubRegEmail" required placeholder="camila@correo.com">
+          </div>
+          <div class="auth-field">
+            <label>Contraseña (mín. 6 caracteres)</label>
+            <input type="password" id="pubRegPass" required minlength="6" placeholder="••••••••">
+          </div>
+          <div class="auth-msg" id="pubRegError"></div>
+          <button type="submit" class="button primary full" id="btnPubReg">Crear cuenta y continuar</button>
+        </form>
+      </div>
+
+      <!-- Vista cuando SÍ hay sesión iniciada -->
+      <div id="authLoggedWrapper" class="user-menu-box hidden">
+        <p style="margin: 1rem 0 0.3rem; color:#666;">Sesión iniciada como:</p>
+        <h3 id="loggedUserName" style="color:#b3415e; margin-bottom:0.2rem;">Cliente</h3>
+        <p id="loggedUserEmail" style="font-size:0.85rem; color:#888; margin-bottom:1.2rem;"></p>
+        <a href="/admin.html" id="btnIrAdminModal" class="button primary full hidden" style="margin-bottom:0.6rem; display:block; text-align:center;">Ir al Panel de Gestión</a>
+        <button type="button" class="button outline full" id="btnPubLogout">Cerrar sesión</button>
+      </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/app.js"></script>
     <script>
