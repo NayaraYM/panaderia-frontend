@@ -8,17 +8,34 @@ import {
     updateDoc, 
     deleteDoc 
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { 
+    getAuth, 
+    signInWithEmailAndPassword, 
+    onAuthStateChanged, 
+    signOut 
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyAHEJZutY3q2bpHs_8BHJAqAUsGq8lzg7g",
-    authDomain: "panaderia-dulcehorno.firebaseapp.com",
-    projectId: "panaderia-dulcehorno",
-    storageBucket: "panaderia-dulcehorno.firebasestorage.app",
-    messagingSenderId: "86224049939",
-    appId: "1:86224049939:web:ce0e18015701946c92ace6"
+    apiKey: "AIzaSyCAbkJOqpDNOJEx30LtyGp_NLIZSdYKU4s",
+    authDomain: "dulce-horno-prod.firebaseapp.com",
+    projectId: "dulce-horno-prod",
+    storageBucket: "dulce-horno-prod.firebasestorage.app",
+    messagingSenderId: "435669369171",
+    appId: "1:435669369171:web:3bfa94f589bffd889da1a6"
 };
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
+export const auth = getAuth(app);
 
-export { collection, getDocs, addDoc, doc, updateDoc, deleteDoc };
+export { 
+    collection, 
+    getDocs, 
+    addDoc, 
+    doc, 
+    updateDoc, 
+    deleteDoc,
+    signInWithEmailAndPassword,
+    onAuthStateChanged,
+    signOut
+};
