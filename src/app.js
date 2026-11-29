@@ -1,5 +1,6 @@
 import { listarProductos, obtenerProducto } from "./js/services/productoService.js";
 import { listarCategorias } from "./js/services/categoriaService.js";
+import { get, post } from "./js/api/httpClient.js";
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
@@ -89,7 +90,7 @@ onAuthStateChanged(auth, async (user) => {
         $("#authBtnTexto").textContent = nombreMostrar;
         $("#authFormsWrapper").classList.add("hidden");
         $("#authLoggedWrapper").classList.remove("hidden");
-        $("#loggedUserName").textContent = `${nombreMostrar} (${rolActual.toUpperCase()})`;
+        $("#loggedUserName").textContent = nombreMostrar;
         $("#loggedUserEmail").textContent = user.email;
 
         if (rolActual === "admin" || rolActual === "empleado") {
@@ -144,19 +145,43 @@ $("#formRegPublic").addEventListener("submit", async (e) => {
     btn.disabled = true;
     btn.textContent = "Creando cuenta...";
 
-    const nombre = $("#pubRegNombre").value.trim();
+    const nombreCompleto = $("#pubRegNombre").value.trim();
     const telefono = $("#pubRegTel").value.trim();
     const email = $("#pubRegEmail").value.trim();
     const pass = $("#pubRegPass").value;
 
+    const partes = nombreCompleto.split(/\s+/);
+    const nombre = partes[0] || nombreCompleto;
+    const apellido = partes.slice(1).join(" ") || "-";
+
     try {
+        // 1. Crea credenciales en Firebase Authentication
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
+
+        // 2. Guarda perfil y rol en Firestore
         await setDoc(doc(db, "usuarios", cred.user.uid), {
-            nombre,
+            nombre: nombreCompleto,
             telefono,
             correo: email,
             rol: "cliente"
         });
+
+        // 3. Sincroniza con la API REST (.NET) solo si el correo aún no existe allí
+        const clientesApi = await get("/clientes").catch(() => []);
+        const yaExiste = Array.isArray(clientesApi) && clientesApi.some(
+            c => String(c.correo || "").toLowerCase() === email.toLowerCase()
+        );
+        if (!yaExiste) {
+            await post("/clientes", {
+                nombre,
+                apellido,
+                telefono,
+                correo: email,
+                direccion: "Registrado desde tienda web"
+            }).catch(() => {});
+        }
+
+        $("#formRegPublic").reset();
         closeAuthModal();
         notify("¡Cuenta creada! Ya puedes confirmar tu compra ♡");
     } catch (err) {
