@@ -214,7 +214,7 @@ async function showDetail(id){const p=productById(id);if(!p)return;$("#detalleCo
 async function load(){ $("#estado").classList.remove("hidden");$("#estado").textContent="Cargando delicias desde nuestra panadería... ♡";$("#reintentar").classList.add("hidden");try{const [prodResult,catResult]=await Promise.allSettled([listarProductos(),listarCategorias()]);if(prodResult.status!=="fulfilled")throw prodResult.reason;productos=prodResult.value;if(!Array.isArray(productos))throw new Error("Respuesta de productos no válida");let categorias=catResult.status==="fulfilled"&&Array.isArray(catResult.value)?catResult.value.filter(c=>c.activa!==false).map(c=>c.nombre):[...new Set(productos.map(p=>p.categoria))];$("#filtroCategoria").innerHTML='<option value="">Todas las categorías</option>'+categorias.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");$("#estado").classList.add("hidden");renderProducts();renderPromos();renderCart();if(catResult.status!=="fulfilled")notify("No se pudieron cargar las categorías; se muestran las disponibles.");}catch(err){$("#estado").textContent="No pudimos conectar con la panadería. Intenta nuevamente en unos momentos.";$("#reintentar").classList.remove("hidden");$("#contadorProductos").textContent="";console.error(err);}}
 
 $("#abrirCarrito").addEventListener("click",openCart);
-$("#comprarCarrito").addEventListener("click", () => {
+$("#comprarCarrito").addEventListener("click", async () => {
     if (carrito.size === 0) {
         return notify("Tu carrito está vacío.");
     }
@@ -223,10 +223,55 @@ $("#comprarCarrito").addEventListener("click", () => {
         notify("Inicia sesión o regístrate para completar tu pedido.");
         return openAuthModal("registro");
     }
-    carrito.clear();
-    save();
-    closeCart();
-    notify(`¡Gracias por tu compra, ${$("#authBtnTexto").textContent}! Pedido confirmado ♡`);
+
+    const btnComprar = $("#comprarCarrito");
+    btnComprar.disabled = true;
+    btnComprar.textContent = "Procesando pedido...";
+
+    try {
+        // 1. Calcular el total actual del carrito
+        let totalPedido = 0;
+        for (const [id, q] of carrito) {
+            const p = productById(id);
+            if (p) totalPedido += Number(q) * Number(p.precioFinal);
+        }
+
+        // 2. Buscar el cliente en la API .NET por correo (o crearlo si aún no existe, ej. karen@gmail.com)
+        const clientesApi = await get("/clientes").catch(() => []);
+        let clienteApi = Array.isArray(clientesApi)
+            ? clientesApi.find(c => String(c.correo || "").toLowerCase() === usuarioActual.email.toLowerCase())
+            : null;
+
+        if (!clienteApi) {
+            const nombreCompleto = $("#authBtnTexto").textContent.trim();
+            const partes = nombreCompleto.split(/\s+/);
+            clienteApi = await post("/clientes", {
+                nombre: partes[0] || nombreCompleto,
+                apellido: partes.slice(1).join(" ") || "-",
+                telefono: "999999999",
+                correo: usuarioActual.email,
+                direccion: "Pedido desde tienda web"
+            });
+        }
+
+        // 3. Registrar el pedido real en la API .NET
+        await post("/pedidos", {
+            clienteId: Number(clienteApi.id),
+            total: Number(totalPedido.toFixed(2)),
+            estado: "Pendiente"
+        });
+
+        carrito.clear();
+        save();
+        closeCart();
+        notify(`¡Gracias por tu compra, ${$("#authBtnTexto").textContent}! Pedido registrado ♡`);
+    } catch (err) {
+        console.error("Error al registrar pedido:", err);
+        notify("No se pudo registrar el pedido en el servidor. Intenta nuevamente.");
+    } finally {
+        btnComprar.disabled = false;
+        btnComprar.textContent = "Comprar";
+    }
 });
 
 $("#promocionesGrid").addEventListener("click",e=>{const b=e.target.closest("button[data-action=add]");if(b)addToCart(b.dataset.id);});$("#cerrarCarrito").addEventListener("click",closeCart);$("#overlay").addEventListener("click",closeCart);$("#cerrarDetalle").addEventListener("click",closeDetail);$("#modalOverlay").addEventListener("click",closeDetail);$("#vaciarCarrito").addEventListener("click",()=>{carrito.clear();save();});$("#reintentar").addEventListener("click",load);["#buscar","#filtroCategoria","#ordenar"].forEach(sel=>$(sel).addEventListener(sel==="#buscar"?"input":"change",renderProducts));$("#productosGrid").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b)return;if(b.dataset.action==="add")addToCart(b.dataset.id);if(b.dataset.action==="detail")showDetail(b.dataset.id);});$("#detalleContenido").addEventListener("click",e=>{const b=e.target.closest("button[data-action=add]");if(b)addToCart(b.dataset.id);});$("#carritoLista").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b)return;const id=b.dataset.id,old=carrito.get(id)||0;if(b.dataset.action==="remove"||b.dataset.action==="minus"&&old<=1)carrito.delete(id);else if(b.dataset.action==="minus")carrito.set(id,old-1);else if(b.dataset.action==="plus"){const p=productById(id);if(p&&old<Number(p.stock))carrito.set(id,old+1);else notify("No hay más unidades disponibles.");}save();});document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeCart();closeDetail();closeAuthModal();}});renderCart();load();
