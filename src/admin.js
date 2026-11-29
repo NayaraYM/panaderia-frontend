@@ -1,11 +1,23 @@
 import { get, post, put, remove } from './js/api/httpClient.js';
 import { mostrarDetalle } from './js/ui/productoUI.js';
 import { listarEmpleados, crearEmpleado, actualizarEmpleado, eliminarEmpleado } from './js/services/empleadoService.js';
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCAbkJOqpDNOJEx30LtyGp_NLIZSdYKU4s",
+    authDomain: "dulce-horno-prod.firebaseapp.com",
+    projectId: "dulce-horno-prod",
+    storageBucket: "dulce-horno-prod.firebasestorage.app",
+    messagingSenderId: "435669369171",
+    appId: "1:435669369171:web:3bfa94f589bffd889da1a6"
+};
 
 const auth = getAuth();
 const db = getFirestore();
+const secondaryApp = initializeApp(firebaseConfig, "SecondaryAdmin");
+const secondaryAuth = getAuth(secondaryApp);
 
 // ==========================================
 // 0. CONTROL DE ACCESO Y ROLES (ADMIN / EMPLEADO)
