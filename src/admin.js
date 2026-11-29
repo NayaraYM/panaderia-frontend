@@ -288,30 +288,49 @@ document.getElementById("form-pedidos").addEventListener("submit", e => {
 document.getElementById("form-empleados").addEventListener("submit", async e => {
     e.preventDefault();
     const id = document.getElementById("emp-id").value;
+    const correo = document.getElementById("emp-correo").value.trim();
+    const password = document.getElementById("emp-password").value;
+
     const dataEmpleado = {
         codigo: document.getElementById("emp-codigo").value,
         nombre: document.getElementById("emp-nombre").value,
         apellido: document.getElementById("emp-apellido").value,
         cargo: document.getElementById("emp-cargo").value,
         telefono: document.getElementById("emp-telefono").value,
-        correo: document.getElementById("emp-correo").value
+        correo
     };
 
     loader.classList.remove("hidden");
     try {
         if (id) {
             await actualizarEmpleado(id, dataEmpleado);
-            mostrarToast("Empleado actualizado en Firebase");
+            mostrarToast("Empleado actualizado");
         } else {
+            if (!password || password.length < 6) {
+                loader.classList.add("hidden");
+                return alert("Ingresa una contraseña de al menos 6 caracteres para el nuevo empleado.");
+            }
+            // 1. Crea el usuario de acceso en Firebase Auth sin cerrar sesión del admin
+            const cred = await createUserWithEmailAndPassword(secondaryAuth, correo, password);
+            // 2. Asigna el rol "empleado" (o "admin" si eligió Administrador) en Firestore
+            const rolAsignado = dataEmpleado.cargo === "Administrador" ? "admin" : "empleado";
+            await setDoc(doc(db, "usuarios", cred.user.uid), {
+                nombre: `${dataEmpleado.nombre} ${dataEmpleado.apellido}`,
+                correo,
+                rol: rolAsignado
+            });
+            await signOut(secondaryAuth);
+
+            // 3. Guarda los datos laborales en la colección empleados
             await crearEmpleado(dataEmpleado);
-            mostrarToast("Empleado registrado en Firebase");
+            mostrarToast("Empleado y credenciales creados correctamente");
         }
         document.getElementById("form-empleados").reset();
         document.getElementById("emp-id").value = "";
         document.getElementById("title-empleados").textContent = "Nuevo Empleado";
         await cargarTodo();
     } catch (err) {
-        alert("Error al guardar en Firebase: " + err.message);
+        alert("Error: " + (err.code === "auth/email-already-in-use" ? "Ese correo ya tiene una cuenta registrada." : err.message));
     } finally {
         loader.classList.add("hidden");
     }
