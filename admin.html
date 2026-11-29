@@ -14,6 +14,9 @@
         .admin-nav { display: flex; gap: 1.5rem; }
         .admin-nav a { text-decoration: none; color: #555; font-weight: 500; padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; }
         .admin-nav a.active { background: #f8d9df; color: #b3415e; font-weight: 600; }
+        .header-actions { display: flex; gap: 0.75rem; align-items: center; }
+        .btn-logout { background: #fdf5f6; color: #b3415e; border: 1px solid #f8d9df; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: inherit; }
+        .btn-logout:hover { background: #f8d9df; }
         .admin-container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; }
         .admin-card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 2rem; }
         .admin-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
@@ -31,11 +34,39 @@
         .btn-view { background-color: #a68a80; } .btn-edit { background-color: #d6ad60; } .btn-delete { background-color: #c96b79; }
         .btn-guardar { background-color: #df98a9; color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 1rem; }
         .seccion-oculta { display: none; }
-        /* Adaptación para celulares */
+
+        /* Pantalla de Login */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #fdf5f6 0%, #fbf9f9 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 1rem;
+        }
+        .login-overlay.hidden { display: none; }
+        .login-card {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            padding: 2.5rem 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(179, 65, 94, 0.08);
+            border: 1px solid #f8d9df;
+            text-align: center;
+        }
+        .login-card .brand { font-size: 1.6rem; margin-bottom: 0.4rem; }
+        .login-subtitle { color: #777; font-size: 0.9rem; margin-bottom: 1.8rem; }
+        .login-card .form-group { text-align: left; margin-bottom: 1rem; }
+        .login-error { color: #c96b79; font-size: 0.85rem; margin-top: 0.5rem; min-height: 1.2rem; font-weight: 500; }
+        .login-back { display: inline-block; margin-top: 1.2rem; color: #888; font-size: 0.85rem; text-decoration: none; }
+        .login-back:hover { color: #b3415e; }
+
         * { box-sizing: border-box; }
         html, body { max-width: 100%; overflow-x: hidden; }
 
-        /* Adaptación para celulares */
         @media (max-width: 768px) {
             .admin-header {
                 flex-direction: column !important;
@@ -55,9 +86,13 @@
                 padding: 0.4rem 0.75rem;
                 font-size: 0.85rem;
             }
-            .admin-header .button {
+            .header-actions {
+                flex-direction: column;
                 width: 100%;
                 max-width: 220px;
+            }
+            .admin-header .button, .btn-logout {
+                width: 100%;
                 text-align: center;
             }
             .admin-container {
@@ -81,6 +116,27 @@
     </style>
 </head>
 <body>
+    <!-- PANTALLA DE INICIO DE SESIÓN -->
+    <div id="login-screen" class="login-overlay">
+        <div class="login-card">
+            <div class="brand">✿ Dulce <em>Horno</em></div>
+            <p class="login-subtitle">Acceso exclusivo para administradores</p>
+            <form id="form-login">
+                <div class="form-group">
+                    <label>Correo electrónico</label>
+                    <input type="email" id="login-email" required placeholder="admin@dulcehorno.pe">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <div id="login-error" class="login-error"></div>
+                <button type="submit" id="btn-login-submit" class="btn-guardar" style="width:100%; margin-top:0.5rem;">Iniciar Sesión</button>
+            </form>
+            <a href="/index.html" class="login-back">← Volver a la tienda pública</a>
+        </div>
+    </div>
+
     <header class="admin-header">
         <div class="brand">✿ Dulce <em>Horno</em> <small>Admin</small></div>
         <nav class="admin-nav">
@@ -90,7 +146,10 @@
             <a id="tab-pedidos">Pedidos</a>
             <a id="tab-empleados">Empleados</a>
         </nav>
-        <a href="/index.html" class="button outline">Ir a la Tienda</a>
+        <div class="header-actions">
+            <a href="/index.html" class="button outline">Ir a la Tienda</a>
+            <button id="btn-logout" class="btn-logout" type="button">Cerrar sesión</button>
+        </div>
     </header>
 
     <main class="admin-container">
@@ -284,6 +343,49 @@
         </div>
         <div id="toast" class="toast"></div>
     </main>
+
+    <!-- LÓGICA DE AUTENTICACIÓN FIREBASE -->
+    <script type="module">
+        import { auth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "/src/firebase.js";
+
+        const loginScreen = document.getElementById("login-screen");
+        const formLogin = document.getElementById("form-login");
+        const loginError = document.getElementById("login-error");
+        const btnSubmit = document.getElementById("btn-login-submit");
+        const btnLogout = document.getElementById("btn-logout");
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                loginScreen.classList.add("hidden");
+            } else {
+                loginScreen.classList.remove("hidden");
+            }
+        });
+
+        formLogin.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            loginError.textContent = "";
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = "Verificando...";
+
+            const email = document.getElementById("login-email").value.trim();
+            const password = document.getElementById("login-password").value;
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                formLogin.reset();
+            } catch (error) {
+                loginError.textContent = "Correo o contraseña incorrectos.";
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = "Iniciar Sesión";
+            }
+        });
+
+        btnLogout.addEventListener("click", async () => {
+            await signOut(auth);
+        });
+    </script>
 
     <script type="module" src="/src/admin.js"></script>
     <script>
