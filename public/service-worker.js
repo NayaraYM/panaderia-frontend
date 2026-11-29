@@ -1,4 +1,4 @@
-const CACHE = "dulce-horno-shell-v2";
+const CACHE = "dulce-horno-shell-v3";
 const SHELL = [
   "/",
   "/index.html",
