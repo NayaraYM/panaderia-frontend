@@ -345,48 +345,7 @@
     </main>
 
     <!-- LÓGICA DE AUTENTICACIÓN FIREBASE -->
-    <script type="module">
-        import { auth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "/src/firebase.js";
-
-        const loginScreen = document.getElementById("login-screen");
-        const formLogin = document.getElementById("form-login");
-        const loginError = document.getElementById("login-error");
-        const btnSubmit = document.getElementById("btn-login-submit");
-        const btnLogout = document.getElementById("btn-logout");
-
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                loginScreen.classList.add("hidden");
-            } else {
-                loginScreen.classList.remove("hidden");
-            }
-        });
-
-        formLogin.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            loginError.textContent = "";
-            btnSubmit.disabled = true;
-            btnSubmit.textContent = "Verificando...";
-
-            const email = document.getElementById("login-email").value.trim();
-            const password = document.getElementById("login-password").value;
-
-            try {
-                await signInWithEmailAndPassword(auth, email, password);
-                formLogin.reset();
-            } catch (error) {
-                loginError.textContent = "Correo o contraseña incorrectos.";
-            } finally {
-                btnSubmit.disabled = false;
-                btnSubmit.textContent = "Iniciar Sesión";
-            }
-        });
-
-        btnLogout.addEventListener("click", async () => {
-            await signOut(auth);
-        });
-    </script>
-
+    
     <script type="module" src="/src/admin.js"></script>
     <script>
       if ("serviceWorker" in navigator) {
