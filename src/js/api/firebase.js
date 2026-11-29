@@ -5,12 +5,15 @@ import {
     getDocs, 
     addDoc, 
     doc, 
+    setDoc,
+    getDoc,
     updateDoc, 
     deleteDoc 
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { 
     getAuth, 
     signInWithEmailAndPassword, 
+    createUserWithEmailAndPassword,
     onAuthStateChanged, 
     signOut 
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -33,9 +36,12 @@ export {
     getDocs, 
     addDoc, 
     doc, 
+    setDoc,
+    getDoc,
     updateDoc, 
     deleteDoc,
     signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
     onAuthStateChanged,
     signOut
 };
