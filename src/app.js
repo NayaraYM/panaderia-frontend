@@ -1,10 +1,21 @@
 import { listarProductos, obtenerProducto } from "./js/services/productoService.js";
 import { listarCategorias } from "./js/services/categoriaService.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
-const auth = getAuth();
-const db = getFirestore();
+const firebaseConfig = {
+    apiKey: "AIzaSyCAbkJOqpDNOJEx30LtyGp_NLIZSdYKU4s",
+    authDomain: "dulce-horno-prod.firebaseapp.com",
+    projectId: "dulce-horno-prod",
+    storageBucket: "dulce-horno-prod.firebasestorage.app",
+    messagingSenderId: "435669369171",
+    appId: "1:435669369171:web:3bfa94f589bffd889da1a6"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 let usuarioActual = null;
 let rolActual = "cliente";
 
